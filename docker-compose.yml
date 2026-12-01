@@ -1,0 +1,16 @@
+services:
+  workbench:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-%(xse5#eb$^)t$ob3v#i2s*4(60bxoi&3)6%ps7w*9*4gn^^i1}
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_MEDIA_ROOT: /app/data/media
+      DJANGO_DATABASE_PATH: /app/data/db.sqlite3
+    volumes:
+      - workbench-data:/app/data
+
+volumes:
+  workbench-data:

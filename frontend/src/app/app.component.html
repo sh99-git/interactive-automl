@@ -1,0 +1,159 @@
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="/">automl<span> / setup</span></a>
+    <span class="version">PyCaret 3.2</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">EXPERIMENT WORKSPACE</p>
+      <h1>Set up your experiment</h1>
+      <p>Choose a task, upload data, and configure the essentials. Advanced options are there when you need them.</p>
+    </section>
+
+    <div *ngIf="error" class="notice notice-error" role="alert">{{ error }}</div>
+
+    <section class="panel">
+      <form (ngSubmit)="createExperiment()">
+        <div class="form-heading">
+          <div>
+            <h2>Experiment configuration</h2>
+            <p>Select a task to load its setup fields.</p>
+          </div>
+        </div>
+
+        <div class="base-fields">
+          <label>
+            Task
+            <select name="task" [(ngModel)]="taskId" (ngModelChange)="onTaskChange()" required>
+              <option value="" disabled>Select a task</option>
+              <option *ngFor="let task of tasks" [value]="task.id" [disabled]="!task.available">
+                {{ task.label }}{{ task.available ? '' : ' — unavailable' }}
+              </option>
+            </select>
+            <small *ngIf="currentTask">{{ currentTask.description }}</small>
+          </label>
+
+          <p *ngIf="currentTask && !currentTask.available" class="field-error">
+            {{ currentTask.error }}
+          </p>
+
+          <ng-container *ngIf="currentTask?.available">
+            <label>
+              Experiment name <span class="optional">optional</span>
+              <input name="name" [(ngModel)]="experimentName" placeholder="e.g. Churn baseline">
+            </label>
+
+            <label *ngIf="currentTask?.target_required">
+              Target column
+              <input name="target" [(ngModel)]="target" placeholder="Column to predict" required>
+            </label>
+
+            <label class="upload">
+              <span class="upload-icon">↑</span>
+              <strong>{{ dataset?.name || 'Choose a dataset' }}</strong>
+              <small>CSV or Parquet · up to 100 MB</small>
+              <input
+                name="dataset"
+                type="file"
+                accept=".csv,.parquet,.pq,text/csv,application/vnd.apache.parquet"
+                (change)="onDatasetChange($event)"
+                required>
+            </label>
+          </ng-container>
+        </div>
+
+        <ng-container *ngIf="currentTask?.available">
+          <section class="config-section">
+            <div class="section-heading">
+              <div>
+                <h3>Primary</h3>
+                <p>Essential task-specific setup parameters.</p>
+              </div>
+              <span>{{ currentTask?.primary_fields?.length }} settings</span>
+            </div>
+
+            <div class="field-grid">
+              <ng-container *ngFor="let field of currentTask?.primary_fields">
+                <label *ngIf="field.type === 'boolean'" class="toggle-field">
+                  <span>{{ field.label }}</span>
+                  <input
+                    type="checkbox"
+                    [name]="'primary_' + field.name"
+                    [(ngModel)]="primaryValues[field.name]">
+                </label>
+
+                <label *ngIf="field.type === 'number'">
+                  {{ field.label }}
+                  <input
+                    type="number"
+                    [name]="'primary_' + field.name"
+                    [(ngModel)]="primaryValues[field.name]"
+                    [attr.min]="field.minimum ?? null"
+                    [attr.max]="field.maximum ?? null"
+                    [attr.step]="field.step ?? 'any'"
+                    required>
+                </label>
+
+                <label *ngIf="field.type === 'select'">
+                  {{ field.label }}
+                  <select
+                    [name]="'primary_' + field.name"
+                    [(ngModel)]="primaryValues[field.name]">
+                    <option *ngFor="let choice of field.choices" [ngValue]="choice.value">
+                      {{ choice.label }}
+                    </option>
+                  </select>
+                </label>
+              </ng-container>
+            </div>
+          </section>
+
+          <details class="config-section advanced">
+            <summary>
+              <span>
+                <strong>Advanced</strong>
+                <small>Optional PyCaret setup parameters in JSON.</small>
+              </span>
+              <span class="disclosure">+</span>
+            </summary>
+            <label>
+              Additional setup options
+              <textarea
+                name="advancedJson"
+                [(ngModel)]="advancedJson"
+                rows="5"
+                spellcheck="false"
+                aria-describedby="advanced-help"></textarea>
+              <small id="advanced-help">
+                Use PyCaret parameter names and JSON values. Parameters shown in Primary belong there.
+              </small>
+            </label>
+          </details>
+
+          <button class="button button-primary" type="submit" [disabled]="busy">
+            <span *ngIf="busy" class="spinner"></span>
+            {{ busy ? 'Setting up…' : 'Set up experiment' }}
+            <span *ngIf="!busy">→</span>
+          </button>
+        </ng-container>
+      </form>
+    </section>
+
+    <section *ngIf="result as experiment" class="result" [class.result-error]="experiment.status === 'error'">
+      <div class="result-icon">{{ experiment.status === 'ready' ? '✓' : '!' }}</div>
+      <div class="result-content">
+        <p class="eyebrow">{{ experiment.status === 'ready' ? 'SETUP COMPLETE' : 'SETUP FAILED' }}</p>
+        <h2>{{ experiment.name }}</h2>
+        <p *ngIf="experiment.status === 'ready'">
+          {{ experiment.row_count }} rows · {{ experiment.columns.length }} columns ·
+          {{ experiment.task.replace('_', ' ') }}
+        </p>
+        <p *ngIf="experiment.status === 'error'" class="field-error">{{ experiment.error_message }}</p>
+      </div>
+      <span class="status">{{ experiment.status }}</span>
+    </section>
+
+    <footer>Experiment setup runs locally on this server.</footer>
+  </main>
+</div>
